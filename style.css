@@ -5,3 +5,5 @@
 .sources-box strong{font-size:12px;margin-bottom:2px}
 .sources-box a{font-size:11px;color:#4268f5;overflow-wrap:anywhere;text-decoration:none}
 .sources-box a:hover{text-decoration:underline}
+
+.free-tag{font-size:10px;font-weight:800;letter-spacing:1px;color:#15803d;background:#eaf8f0;padding:6px 9px;border-radius:20px}
