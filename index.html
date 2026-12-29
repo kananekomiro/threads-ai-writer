@@ -39,8 +39,9 @@
           <label for="angle">補充方向 <span class="optional">選填</span></label>
           <textarea id="angle" rows="3" placeholder="想特別關注的數據、公司、時間範圍或觀點……"></textarea>
           <div class="toggle-row"><div><strong>網路研究模式</strong><p>使用公開網路搜尋，整理來源並附上引用連結。</p></div><span class="toggle on"></span></div>
-          <button class="primary-btn" id="createBtn"><span>✳</span> 建立寫作需求 <span class="arrow">→</span></button>
-          <p class="fine-print">目前為介面測試版，尚未連接 AI 搜尋或生成服務。</p>
+          <button class="primary-btn" id="createBtn"><span>✳</span> AI 研究並生成文章 <span class="arrow">→</span></button>
+          <button class="secondary-btn brief-only-btn" id="briefBtn">只建立寫作需求</button>
+          <p class="fine-print" id="statusText">首次使用需先設定安全的後端服務；API 金鑰不會放在這個網站。</p>
         </section>
 
         <section class="preview-panel" id="drafts">
@@ -49,7 +50,8 @@
           <div id="result" class="result hidden">
             <div class="result-meta"><span id="resultStyle">客觀新聞整理</span><span id="resultFormat">多則串文</span></div>
             <h3 id="resultTitle">寫作 Brief</h3>
-            <div id="briefText" class="brief-text" contenteditable="true" spellcheck="false"></div>\n            <div id="sourcesBox" class="sources-box hidden"></div>
+            <div id="briefText" class="brief-text" contenteditable="true" spellcheck="false"></div>
+            <div id="sourcesBox" class="sources-box hidden"></div>
             <div class="result-actions"><button class="secondary-btn" id="copyBtn">複製文章</button><button class="secondary-btn" id="resetBtn">重新編輯</button></div>
           </div>
           <div class="preview-footer"><span>✦</span> Research first. Write with purpose.</div>
