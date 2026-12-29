@@ -18,6 +18,7 @@
       <div class="side-label">WORKSPACE</div>
       <a class="nav-item active" href="#"><span>✳</span> 新增文章</a>
       <a class="nav-item" href="#drafts"><span>▤</span> 草稿工作區</a>
+      <a class="nav-item" href="drafts.html"><span>◷</span> 每日草稿</a>
       <div class="sidebar-bottom"><span class="status-dot"></span> LOCAL DEMO MODE <small>v0.1.0</small></div>
     </aside>
 
@@ -39,16 +40,16 @@
           <label for="angle">補充方向 <span class="optional">選填</span></label>
           <textarea id="angle" rows="2" placeholder="想特別關注的數據、公司、時間範圍或觀點……"></textarea>
           <label for="researchData">研究資料／新聞連結 <span class="optional">選填</span></label>
-          <textarea id="researchData" rows="5" placeholder="貼上新聞內容、公司公告、財報摘要或網址。也可以先留白，讓 ChatGPT 使用網路搜尋功能研究。"></textarea>
-          <div class="toggle-row"><div><strong>零 API 費用模式</strong><p>網站只整理指令；研究與生成在 ChatGPT 中進行。</p></div><span class="free-tag">FREE</span></div>
-          <button class="primary-btn" id="createBtn"><span>✳</span> 產生 ChatGPT 指令 <span class="arrow">→</span></button>
+          <textarea id="researchData" rows="5" placeholder="貼上新聞內容、公司公告、財報摘要或網址。也可以先留白，讓 Claude 使用網路搜尋功能研究。"></textarea>
+          <div class="toggle-row"><div><strong>零 API 費用模式</strong><p>網站只整理指令；研究與生成在 Claude 中進行。</p></div><span class="free-tag">FREE</span></div>
+          <button class="primary-btn" id="createBtn"><span>✳</span> 產生 Claude 指令 <span class="arrow">→</span></button>
           <button class="secondary-btn brief-only-btn" id="briefBtn">清空並重新開始</button>
           <p class="fine-print" id="statusText">不需要 API Key，也不會在此網站自動呼叫付費服務。</p>
         </section>
 
         <section class="preview-panel" id="drafts">
           <div class="preview-top"><div><div class="eyebrow">EDITORIAL PREVIEW</div><h2>文章工作區</h2></div><span class="draft-badge">尚未生成</span></div>
-          <div id="emptyState" class="empty-state"><div class="empty-icon">✎</div><h3>你的下一篇文章，從這裡開始</h3><p>輸入主題與研究資料，產生可直接貼到 ChatGPT 的完整研究及寫作指令。</p></div>
+          <div id="emptyState" class="empty-state"><div class="empty-icon">✎</div><h3>你的下一篇文章，從這裡開始</h3><p>輸入主題與研究資料，產生可直接貼到 Claude 的完整研究及寫作指令。</p></div>
           <div id="result" class="result hidden">
             <div class="result-meta"><span id="resultStyle">客觀新聞整理</span><span id="resultFormat">多則串文</span></div>
             <h3 id="resultTitle">寫作 Brief</h3>

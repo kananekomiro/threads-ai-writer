@@ -1,141 +1,135 @@
 const ALLOWED_ORIGIN = "https://kananekomiro.github.io";
-const DAILY_LIMIT = 8;
+const DAILY_LIMIT = 5;          // 全站每天最多生成篇數（含排程），控制費用
+const USD_TWD = 32;             // 估算用匯率
+const PRICE = { input: 2 / 1e6, output: 10 / 1e6, search: 10 / 1000 }; // Claude Sonnet 5.6（美元）
 
-function json(data, status = 200, origin = ALLOWED_ORIGIN) {
+const CORS = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Vary": "Origin"
+};
+
+function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Vary": "Origin"
-    }
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS }
   });
 }
 
-async function hash(value) {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const SYSTEM = [
+  "你是繁體中文 Threads 研究編輯。先用網路搜尋研究主題，再寫草稿。",
+  "優先使用公司公告、財報、政府與交易所資料。數字、日期、股價要寫清楚期間、幣別與比較基準，查不到就說查不到，不可捏造。股價要註明是哪一天的收盤價。",
+  "口語但專業，先講重點，句子長短交錯。不用刻意修辭和隱喻，不用「首先、其次、總結、值得注意的是」這類過渡詞，少用條列。",
+  "寫成多則串文，標示 1/N。每則含來源連結不超過 500 字元，每則最後附上該則使用的來源連結。不推薦買賣。",
+  "最後用「【發布前核對】」列出需要人工確認的項目。只輸出草稿與核對項目，不要描述你的搜尋過程。"
+].join("\n");
+
+async function callClaude(env, topic) {
+  const messages = [{
+    role: "user",
+    content: "今天是 " + taipeiDate() + "。主題：" + topic
+  }];
+  const usage = { input: 0, output: 0, search: 0 };
+
+  for (let round = 0; round < 3; round++) {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "x-api-key": env.ANTHROPIC_API_KEY,
+        "anthropic-version": "2026-10-21",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        model: env.CLAUDE_MODEL || "claude-sonnet-5-6",
+        max_tokens: 8000,
+        system: SYSTEM,
+        messages,
+        tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 3, response_inclusion: "excluded" }]
+      })
+    });
+    if (!res.ok) throw new Error("Claude API " + res.status + "：" + (await res.text()).slice(0, 300));
+    const data = await res.json();
+    usage.input += data.usage.input_tokens + (data.usage.cache_creation_input_tokens || 0) + (data.usage.cache_read_input_tokens || 0);
+    usage.output += data.usage.output_tokens;
+    usage.search += data.usage.server_tool_use?.web_search_requests || 0;
+
+    if (data.stop_reason === "pause_turn") {
+      messages.push({ role: "assistant", content: data.content });
+      continue;
+    }
+    // 只取最後一次工具結果之後的文字（略過搜尋前的說明）
+    const lastTool = data.content.map((b) => b.type.endsWith("_tool_result")).lastIndexOf(true);
+    const text = data.content.slice(lastTool + 1).filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+    if (!text) throw new Error("Claude 沒有回傳文章內容。");
+    const costUsd = usage.input * PRICE.input + usage.output * PRICE.output + usage.search * PRICE.search;
+    return { text, truncated: data.stop_reason === "max_tokens", costTwd: Number((costUsd * USD_TWD).toFixed(2)) };
+  }
+  throw new Error("研究時間過長，請縮小主題後重試。");
 }
 
-function getText(response) {
-  const parts = [];
-  for (const item of response.output || []) {
-    if (item.type !== "message") continue;
-    for (const content of item.content || []) {
-      if (content.type === "output_text" && content.text) parts.push(content.text);
-    }
-  }
-  return parts.join("\n\n").trim();
+function taipeiDate() {
+  return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 }
 
-function getSources(response) {
-  const found = new Map();
-  for (const item of response.output || []) {
-    if (item.type === "web_search_call") {
-      for (const source of item.action?.sources || []) {
-        if (source.url) found.set(source.url, { title: source.title || source.url, url: source.url });
-      }
-    }
-    if (item.type === "message") {
-      for (const content of item.content || []) {
-        for (const annotation of content.annotations || []) {
-          if (annotation.type === "url_citation" && annotation.url) {
-            found.set(annotation.url, { title: annotation.title || annotation.url, url: annotation.url });
-          }
-        }
-      }
-    }
-  }
-  return [...found.values()].slice(0, 12);
+async function createDraft(env, topic) {
+  const key = "count:" + taipeiDate();
+  const count = Number(await env.DRAFTS_KV.get(key) || "0");
+  if (count >= DAILY_LIMIT) throw new Error("今天已達生成上限。");
+  // 先計數，失敗的呼叫也可能被收費
+  await env.DRAFTS_KV.put(key, String(count + 1), { expirationTtl: 172800 });
+
+  const draft = { topic, createdAt: new Date().toISOString(), ...(await callClaude(env, topic)) };
+  await env.DRAFTS_KV.put("draft:" + draft.createdAt, JSON.stringify(draft), { expirationTtl: 60 * 86400 });
+  return draft;
+}
+
+async function getTopics(env) {
+  return JSON.parse(await env.DRAFTS_KV.get("topics") || "[]");
 }
 
 export default {
   async fetch(request, env) {
-    const origin = request.headers.get("Origin") || "";
-    if (origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403);
-    if (request.method === "OPTIONS") return new Response(null, {
-      status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
-        "Vary": "Origin"
+    if (request.headers.get("Origin") !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (!env.ANTHROPIC_API_KEY || !env.APP_PASSWORD || !env.DRAFTS_KV) {
+      return json({ error: "後端尚未設定完成（API 金鑰、密碼或 KV）。" }, 503);
+    }
+    if (request.headers.get("Authorization") !== "Bearer " + env.APP_PASSWORD) {
+      return json({ error: "密碼錯誤。" }, 401);
+    }
+
+    const route = request.method + " " + new URL(request.url).pathname;
+    try {
+      if (route === "GET /api/drafts") {
+        const list = await env.DRAFTS_KV.list({ prefix: "draft:" });
+        const keys = list.keys.map((k) => k.name).sort().reverse().slice(0, 20);
+        const drafts = await Promise.all(keys.map(async (k) => JSON.parse(await env.DRAFTS_KV.get(k))));
+        return json({ drafts: drafts.filter(Boolean), topics: await getTopics(env) });
       }
-    });
-    if (request.method !== "POST" || new URL(request.url).pathname !== "/api/generate") {
+      const body = await request.json().catch(() => ({}));
+      if (route === "POST /api/topics") {
+        const topics = (Array.isArray(body.topics) ? body.topics : [])
+          .filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim().slice(0, 500)).slice(0, 60);
+        await env.DRAFTS_KV.put("topics", JSON.stringify(topics));
+        return json({ topics });
+      }
+      if (route === "POST /api/generate") {
+        const topic = typeof body.topic === "string" ? body.topic.trim().slice(0, 500) : "";
+        if (!topic) return json({ error: "請輸入文章主題。" }, 400);
+        return json(await createDraft(env, topic));
+      }
       return json({ error: "Not found." }, 404);
+    } catch (error) {
+      return json({ error: error.message }, 502);
     }
-    if (!env.OPENAI_API_KEY) return json({ error: "後端尚未設定 OpenAI API 金鑰。" }, 503);
-    if (!env.USAGE_KV) return json({ error: "後端尚未設定使用量限制資料庫（KV）。" }, 503);
+  },
 
-    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const day = new Date().toISOString().slice(0, 10);
-    const key = "usage:" + day + ":" + (await hash(ip));
-    const count = Number(await env.USAGE_KV.get(key) || "0");
-    if (count >= DAILY_LIMIT) return json({ error: "今日試用次數已達上限，請明天再試。" }, 429);
-
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "請求格式錯誤。" }, 400);
-    }
-    const topic = typeof body.topic === "string" ? body.topic.trim().slice(0, 500) : "";
-    const style = typeof body.style === "string" ? body.style.slice(0, 50) : "客觀新聞整理";
-    const format = body.format === "single" ? "單篇貼文" : "多則串文";
-    const direction = typeof body.direction === "string" ? body.direction.trim().slice(0, 1000) : "";
-    if (!topic) return json({ error: "請輸入文章主題。" }, 400);
-
-    const instructions = [
-      "你是嚴謹的繁體中文 Threads 研究編輯。",
-      "先使用網路搜尋研究主題，再撰寫文章。優先一手來源：公司公告、財報、政府或監管機構、交易所、研究論文；必要時使用可信新聞媒體。",
-      "所有重要數字、日期、股價、財務數據都必須有來源支持，並清楚寫明期間、幣別、單位與比較基準。不可把預測寫成事實，不可捏造來源或數據。",
-      "若不同來源數據不一致，指出差異與可能原因；若找不到可靠資料，明確說明資料限制。",
-      "採用指定風格，使用自然、清楚、不浮誇的繁體中文。避免空泛開場、重複結論與過度使用 emoji。",
-      "輸出可直接編輯的完整草稿。多則串文請以「1/6」「2/6」等標示，每則聚焦一個重點，最後一則收束並附來源。單篇貼文請寫成一篇完整短文。",
-      "文末另列「資料核對提醒」，說明哪些數字或資訊仍需人工確認。只產生草稿，絕不可聲稱已發布。"
-    ].join("\n");
-    const input = [
-      "主題：" + topic,
-      "風格：" + style,
-      "形式：" + format,
-      "補充方向：" + (direction || "請自行判斷最重要的產業與時事脈絡。"),
-      "請研究截至目前可取得的最新公開資訊，並在文章中標註引用來源。"
-    ].join("\n");
-
-    let apiResponse;
-    try {
-      apiResponse = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + env.OPENAI_API_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: env.OPENAI_MODEL || "gpt-6.3-astra",
-          instructions,
-          input,
-          tools: [{ type: "web_search", search_context_size: "high" }],
-          tool_choice: "auto",
-          max_tool_calls: 5,
-          include: ["web_search_call.action.sources"]
-        })
-      });
-    } catch {
-      return json({ error: "無法連線至 AI 服務，請稍後再試。" }, 502);
-    }
-    if (!apiResponse.ok) {
-      const detail = await apiResponse.text();
-      return json({ error: "AI 服務回應錯誤：" + detail.slice(0, 300) }, 502);
-    }
-    const data = await apiResponse.json();
-    const text = getText(data);
-    if (!text) return json({ error: "AI 沒有回傳文章內容，請稍後重試。" }, 502);
-
-    await env.USAGE_KV.put(key, String(count + 1), { expirationTtl: 86400 });
-    return json({ text, sources: getSources(data), remaining: DAILY_LIMIT - count - 1 });
+  // 每天排程：依序取主題清單的下一個
+  async scheduled(event, env) {
+    const topics = await getTopics(env);
+    if (!topics.length) return;
+    const day = Math.floor(event.scheduledTime / 86400e3);
+    await createDraft(env, topics[day % topics.length]);
   }
 };

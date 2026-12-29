@@ -3,8 +3,16 @@ main = "worker/index.js"
 compatibility_date = "2026-12-29"
 
 [vars]
-OPENAI_MODEL = "gpt-6.3-astra"
+CLAUDE_MODEL = "claude-sonnet-5-6"
+
+# UTC 23:00 = 台北 07:00
+[triggers]
+crons = ["0 23 * * *"]
 
 [[kv_namespaces]]
-binding = "USAGE_KV"
+binding = "DRAFTS_KV"
 id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# 金鑰與密碼用 secret 設定，不要寫在這裡：
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put APP_PASSWORD

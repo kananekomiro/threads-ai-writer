@@ -40,7 +40,7 @@ function showResult(text) {
   emptyState.classList.add("hidden");
   result.classList.remove("hidden");
   document.querySelector(".draft-badge").textContent = "指令已建立";
-  $("resultTitle").textContent = "ChatGPT 研究與寫作指令";
+  $("resultTitle").textContent = "Claude 研究與寫作指令";
 }
 
 function clearAll() {
@@ -66,7 +66,7 @@ $("createBtn").addEventListener("click", () => {
     return;
   }
   showResult(makePrompt());
-  statusText.textContent = "指令已準備好。複製後貼到 ChatGPT，並確認研究來源與數字。";
+  statusText.textContent = "指令已準備好。複製後貼到 Claude，並確認研究來源與數字。";
   statusText.style.color = "#15803d";
 });
 
@@ -86,7 +86,7 @@ $("resetBtn").addEventListener("click", () => {
   result.classList.add("hidden");
   emptyState.classList.remove("hidden");
   document.querySelector(".draft-badge").textContent = "尚未生成";
-  statusText.textContent = "修改左側內容後，再次產生 ChatGPT 指令。";
+  statusText.textContent = "修改左側內容後，再次產生 Claude 指令。";
   statusText.style.color = "";
   topic.focus();
 });
