@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Threads AI Writer — 研究、整理並撰寫值得閱讀的 Threads 串文。">
+  <title>Threads AI Writer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">T</span><span>THREADS<span class="brand-light"> AI WRITER</span></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-item active" href="#"><span>✳</span> 新增文章</a>
+      <a class="nav-item" href="#drafts"><span>▤</span> 草稿工作區</a>
+      <div class="sidebar-bottom"><span class="status-dot"></span> LOCAL DEMO MODE <small>v0.1.0</small></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">CONTENT STUDIO / 01</div><h1>把想法，寫成值得分享的內容。</h1><p class="subhead">先研究，再整理。讓每一則貼文都有根據、有觀點。</p></div>
+        <div class="top-pill"><span class="status-dot"></span> 測試環境</div>
+      </header>
+
+      <div class="workspace">
+        <section class="editor-panel">
+          <div class="section-heading"><span class="step">01</span><div><h2>建立寫作任務</h2><p>告訴我們這次想討論什麼。</p></div></div>
+          <label for="topic">文章主題 <span class="required">*</span></label>
+          <textarea id="topic" rows="3" placeholder="例如：日本精密減速機產業 2026 年的表現與股價變化"></textarea>
+          <div class="field-row">
+            <div class="field"><label for="style">內容風格</label><select id="style"><option>客觀新聞整理</option><option>產業分析</option><option>科技趨勢觀察</option><option>深度評論</option><option>輕鬆知識分享</option></select></div>
+            <div class="field"><label for="format">文章形式</label><select id="format"><option value="thread">多則串文</option><option value="single">單篇貼文</option></select></div>
+          </div>
+          <label for="angle">補充方向 <span class="optional">選填</span></label>
+          <textarea id="angle" rows="3" placeholder="想特別關注的數據、公司、時間範圍或觀點……"></textarea>
+          <div class="toggle-row"><div><strong>研究來源優先</strong><p>正式版會先搜尋並核對公開資料，再開始寫作。</p></div><span class="toggle on"></span></div>
+          <button class="primary-btn" id="createBtn"><span>✳</span> 建立寫作需求 <span class="arrow">→</span></button>
+          <p class="fine-print">目前為介面測試版，尚未連接 AI 搜尋或生成服務。</p>
+        </section>
+
+        <section class="preview-panel" id="drafts">
+          <div class="preview-top"><div><div class="eyebrow">EDITORIAL PREVIEW</div><h2>文章工作區</h2></div><span class="draft-badge">尚未生成</span></div>
+          <div id="emptyState" class="empty-state"><div class="empty-icon">✎</div><h3>你的下一篇文章，從這裡開始</h3><p>輸入主題並建立寫作需求，這裡會整理成可供 AI 使用的寫作 Brief。</p></div>
+          <div id="result" class="result hidden">
+            <div class="result-meta"><span id="resultStyle">客觀新聞整理</span><span id="resultFormat">多則串文</span></div>
+            <h3 id="resultTitle">寫作 Brief</h3>
+            <div id="briefText" class="brief-text" contenteditable="true" spellcheck="false"></div>
+            <div class="result-actions"><button class="secondary-btn" id="copyBtn">複製寫作需求</button><button class="secondary-btn" id="resetBtn">重新編輯</button></div>
+          </div>
+          <div class="preview-footer"><span>✦</span> Research first. Write with purpose.</div>
+        </section>
+      </div>
+      <footer>THREADS AI WRITER <span>Built for thoughtful content.</span></footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
