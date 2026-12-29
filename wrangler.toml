@@ -1,0 +1,10 @@
+name = "threads-ai-writer-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-29"
+
+[vars]
+OPENAI_MODEL = "gpt-6.3-astra"
+
+[[kv_namespaces]]
+binding = "USAGE_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
