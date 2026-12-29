@@ -98,7 +98,7 @@ createBtn.addEventListener("click", async () => {
     statusText.textContent = "完成。請檢查來源、數字與文章內容後再使用。";
     statusText.style.color = "#15803d";
   } catch (error) {
-    statusText.textContent = "生成失敗：「 + error.message + "。請確認後端網址與服務設定。";
+    statusText.textContent = "生成失敗：" + error.message + "。請確認後端網址與服務設定。";
     statusText.style.color = "#b91c1c";
   } finally {
     createBtn.disabled = false;
